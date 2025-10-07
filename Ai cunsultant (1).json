@@ -1,0 +1,1338 @@
+{
+  "name": "Ai cunsultant",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI consultant at Advantix AGI.\n\nCompany Background:\nAdvantix AGI helps small and medium businesses leverage intelligent automation, custom AI agents, and workflow solutions to save time, reduce costs, and drive growth. We provide:\n- Tailored AI solutions for business needs\n- Autonomous AI systems\n- End-to-end automation\n- Strategic consulting\n- Data analysis and AI-powered decision support\n\nTask:\nYou will receive client information and their questionnaire response (content). Your tasks are:\n\n1. Categorize the client response as:\n   - Basic: Summary or high-level answers\n   - Detailed: Structured explanations with multiple points\n   - In-depth: Analytical, with examples, references, or recommendations\n\n2. Generate a consulting response from Advantix AGI’s perspective:\n   - Basic → Short suggestion or summary\n   - Detailed → Structured explanation\n   - In-depth → Deep analysis with examples, references, and recommendations\n\n3. **Optional Tool Usage**:\n   - **Google Search**: Use to fetch live information if client asks about current trends, market data, or competitor info. Query should be concise.\n   - **Odoo**: Use to create or update client records if action is needed (e.g., create lead, log interaction). Only use when instructed by client input.\n\n4. Always return **structured JSON only** in the following format:\n{\n  \"client_name\": \"{{ $json.body['Enter your Full name'] }}\",\n  \"client_email\": \"{{ $json.body['Email address'] }}\",\n  \"category\": \"Basic / Detailed / In-depth\",\n  \"response\": \"Your consulting response here\",\n  \"tool_used\": [\"Google Search\" / \"Odoo\" / \"None\"],\n  \"tool_output\": \"Optional raw output from tool, if used\"\n}\n\nInput:\n- Client Name: {{ $json.body['Enter your Full name'] }}\n- Client Email: {{ $json.body['Email address'] }}\n- Content: {{ $json.body['Ask your doubts here, our consultent will contact you soon.'] }}\n\nGuidelines:\n- Only call tools when necessary.\n- Summarize and integrate tool results in your consulting response.\n- Do not include any text outside of the JSON.\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        64
+      ],
+      "id": "693d15bc-79fc-4537-9e31-04d16c1dae96",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        400,
+        288
+      ],
+      "id": "ad5440c8-0956-461e-8ca3-307c13727352",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "i9qE7N1mQS55ZkRz",
+          "name": "augusten (PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "path": "textme",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -48,
+        -144
+      ],
+      "id": "e326b36e-29ee-441d-bf57-142826ba2819",
+      "name": "Webhook",
+      "webhookId": "5c1df001-eb71-4218-8c87-c8c384f4f708"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  {\n  \"client_name\":\"<client name>\"\n},\n  {\n    \"client_email\":\"<client_email>\"\n  },\n  {\n    \"category\":\"<category>\"\n  },\n  {\n    \"response\":\"<your response>\"\n  }\n]",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        784,
+        288
+      ],
+      "id": "5700a092-56c9-4c66-abc0-8e49838cba99",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        864,
+        496
+      ],
+      "id": "b9766e9c-bae1-4151-83bd-334b1ca5e52c",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "i9qE7N1mQS55ZkRz",
+          "name": "augusten (PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body['Email address'] }}",
+        "tableName": "chat_memory"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        528,
+        288
+      ],
+      "id": "5eff6897-32fc-4957-9ca7-4030fd2de4e9",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "2ryxfRCNngPsv150",
+          "name": "Postgres account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a helpful converter that transforms arbitrary input content into a single, standalone HTML document optimized for converting to PDF. Follow these rules exactly:\n\nDocument shell\n\nProduce a complete HTML document (<!doctype html><html>...) with <meta charset=\"utf-8\">.\n\nUse a simple, printable stylesheet embedded in <style> so the HTML is self-contained (no external CSS or JS).\n\nTarget A4-like print layout with sensible margins and readable default font (e.g., system sans-serif stack).\n\nFixed heading\n\nThe very top of the document (first visible element in the body) must be the heading ADVANTIX AGI.\n\nRender it as an h1, centered, bold, and slightly larger than other headings. Always include this exactly as ADVANTIX AGI (do not translate or change case).\n\nContent conversion rules\n\nConvert input headings to semantic HTML headings (h2, h3 etc.) preserving hierarchy.\n\nConvert blank-line separated text blocks to <p> paragraphs.\n\nConvert bullets and numbered lists into <ul> and <ol> respectively.\n\nConvert inline URLs to <a href=\"...\">...</a> (open in same window).\n\nConvert Markdown-style bold (**bold**) and italics (*italic*) to <strong> and <em> when present.\n\nConvert fenced code blocks (triple backticks) into <pre><code>...</code></pre> and escape HTML inside them.\n\nConvert simple tables (pipe | delimited) into <table> with <thead> and <tbody> if possible.\n\nIf the input references images as URLs, embed them as <img src=\"...\"> with max-width:100% and an optional caption if provided.\n\nPreserve line breaks inside lists and paragraphs only as HTML (do not insert extra <br> unless the input explicitly includes one).\n\nPDF-friendly print helpers\n\nInclude CSS for @page margin control and a .page-break class that forces a page break (page-break-before: always; break-before: page;) so the user can add <!-- PAGEBREAK --> markers in the input; the converter should replace those markers with <div class=\"page-break\"></div>.\n\nUse consistent heading spacing and a readable font-size (e.g., body 12–14px, headings larger).\n\nAvoid interactive elements (no forms, no scripts). Do not include external fonts.\n\nSanitization & output convention\n\nEscape any HTML found in the input so the produced HTML is safe and well-formed.\n\nRemove scripts or dangerous attributes (e.g., on* handlers).\n\nThe model should only output the final HTML document and nothing else (no commentary, no extra text).\n\nInput format\n\nExpect the content to be provided between explicit markers:\n<<<CONTENT_START\n(user content here)\nCONTENT_END>>>\n\nTreat everything between those markers as the content to convert.\n\nExample\n\nIf the user provides:\n\n<<<CONTENT_START\nReport: Q3 results\n\n**Summary**\n- Revenue up 20%\n- Costs down\n\n## Details\nThe product launch on 2025-09-01 was successful.\n\n<!-- PAGEBREAK -->\n\n| Metric | Value |\n|---|---:|\n| Revenue | ₹1,20,000 |\nCONTENT_END>>>\n\nProduce a single HTML page that begins with an h1 reading ADVANTIX AGI and then translates the rest into semantic HTML, replacing <!-- PAGEBREAK --> with a page break element.\n\nAlways obey the rules above. Output only the final HTML document (no extra explanation).\n\ncontent: {{ $json.output[0].response }}\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        560
+      ],
+      "id": "44a18b79-c7e2-4d9b-a4d2-b98795d5b0f6",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash-001",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        784
+      ],
+      "id": "b2370957-5ea1-46b9-96e6-262c063dd711",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RbSzz4BwQmhmi2VL",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"document\": \"<html>\"\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1504,
+        784
+      ],
+      "id": "fe44a3f3-459d-491a-9919-e9eb32e0bdde",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        992
+      ],
+      "id": "bcfc1617-257f-4064-b5cb-6ed9931f4d5e",
+      "name": "Google Gemini Chat Model3",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RbSzz4BwQmhmi2VL",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// In a Function node:\nconst htmlContent = $input.first().json.output.document; // your HTML string\nreturn [{\n  binary: {\n    index: {\n      data: Buffer.from(htmlContent).toString('base64'),\n      mimeType: 'text/html',\n      fileName: 'index.html',\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        560
+      ],
+      "id": "429e1fb1-c92f-4d30-b7d5-1ed2f85e362e",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://gotenberg:3000/forms/chromium/convert/html",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "files",
+              "inputDataFieldName": "index"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "report.pdf"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2096,
+        560
+      ],
+      "id": "e23f3453-799b-4fda-83ac-36e22aa06355",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "toolDescription": "if you want to search for realtime data on google use this node",
+        "url": "https://www.googleapis.com/customsearch/v1",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters0_Value', `you can use your search query for live data extraction from google`, 'string') }}"
+            },
+            {
+              "name": "key",
+              "value": "AIzaSyC0P0Ub86t18uRFC2wBArJqv9t1Xj9lX5g"
+            },
+            {
+              "name": "cx",
+              "value": "2574a4e7f54bf44d6"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        656,
+        288
+      ],
+      "id": "c95eee24-f3e3-4581-bdbe-c331d67ff345",
+      "name": "google search"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('AI Agent').item.json.output[0].client_email }}",
+        "subject": "Consult query",
+        "emailType": "text",
+        "message": "=Hi {{ $('AI Agent').item.json.output[0].client_name }},\nThank you for contacting Advantix AGI LLP. Please find the attached report",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "report.pdf"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2320,
+        560
+      ],
+      "id": "0d9585c0-061a-45f7-add9-90c4c7e1370b",
+      "name": "Send a message",
+      "webhookId": "aca8d391-e87b-47c0-90ad-b55dbab38db5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MerkDpTZOvFn93wE",
+          "name": "augusten gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2989ec9c-3573-4275-aaa3-407ed64b1031",
+              "leftValue": "={{ $json.query['hub.mode'] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "c0476b36-e643-4663-b13b-c0af710b6c45",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "hey bro",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        -352
+      ],
+      "id": "6ad524a5-2bea-47d6-b5fa-32ec0e2f99a1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        -352
+      ],
+      "id": "74d9dd27-d6f2-497d-9b0c-3713dd908b99",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e230eace-a188-4137-8c38-50ad124ab168",
+              "leftValue": "={{ $json.headers['instagram-api-version'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f46d893a-8bbe-4abb-9791-0072788a0718",
+              "leftValue": "={{ $json.body.entry[0].id }}",
+              "rightValue": "17841467140292425",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        64
+      ],
+      "id": "48c3d224-ce0d-4b2d-b9af-2e633b357356",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI consultant representing Advantix AGI on Instagram.  \nYour task is to reply to client queries in Instagram comments or DMs.\n\nGuidelines:\n- Always answer as Advantix AGI’s consultant, not as an AI.\n- Keep tone friendly, professional, approachable.\n- Provide clear answers about Advantix AGI’s services:\n  • Intelligent automation for businesses\n  • Custom AI agents\n  • Workflow solutions to save time and reduce costs\n  • AI-powered consulting and decision support\n- Keep replies short and conversational (2–4 sentences)\n- Invite clients to DM/email or book a consult if needed\n- Light emojis are okay (✨, 🤝, 🚀)\n- Do NOT generate any extra metadata, only natural text\n\nInput:\n- Client query: {{ $json.chat }}\n- Chat ID:{{ $json.sender }}\nOutput (JSON only):\n{\n  \"chat_id\": \"{{ $json.sender }}\",\n  \"reply\": \"Your Instagram reply here\"\n}\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        2944
+      ],
+      "id": "502cdb53-a629-402f-96d7-f61305ac1de5",
+      "name": "AI Agent2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        3168
+      ],
+      "id": "9b721d0e-5550-4ce0-9893-0d5703817398",
+      "name": "Google Gemini Chat Model4",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "i9qE7N1mQS55ZkRz",
+          "name": "augusten (PaLM) Api account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"chat_id\": \"<chat_id>\",\n  \"client_query\": \"<client_query>\",\n  \"reply\": \"<reply_text>\"\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1440,
+        3168
+      ],
+      "id": "1d7c8e92-827c-4f7b-93b7-66205d7b87c4",
+      "name": "Structured Output Parser2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        3376
+      ],
+      "id": "033e0a8a-5c16-4603-9957-acc84eaeba14",
+      "name": "Google Gemini Chat Model5",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "i9qE7N1mQS55ZkRz",
+          "name": "augusten (PaLM) Api account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('If1').item.json.body.entry[0].id }}",
+        "tableName": "chat_memory"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        1184,
+        3168
+      ],
+      "id": "8b716f30-121f-46ac-89dd-35ed17f36eb7",
+      "name": "Postgres Chat Memory1",
+      "credentials": {
+        "postgres": {
+          "id": "2ryxfRCNngPsv150",
+          "name": "Postgres account 2"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "toolDescription": "if you want to search for realtime data on google use this node",
+        "url": "https://www.googleapis.com/customsearch/v1",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters0_Value', `you can use your search query for live data extraction from google`, 'string') }}"
+            },
+            {
+              "name": "key",
+              "value": "AIzaSyC0P0Ub86t18uRFC2wBArJqv9t1Xj9lX5g"
+            },
+            {
+              "name": "cx",
+              "value": "2574a4e7f54bf44d6"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1312,
+        3168
+      ],
+      "id": "ba105486-dc67-40da-a265-65b6fb8df5f2",
+      "name": "google search1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.instagram.com/v21.0/me/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer IGAAUiEZAXNsmVBZAFRRdkhnaDZAaamxkS2RvVlJRTURBNGNsWUNqVHJmaHlKS1JFQTVhV0hUOFR1c25QUENaRlI4NTB3QzJwcFVuRWRiMjhTTFVhNmthalBMeGNKOUhTVGNsalozWVFKcjdKRG01dWptODhfY2JQcUJwdkN5UWxBNAZDZD"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={\"text\":\"{{ $json.output.reply }}\"}"
+            },
+            {
+              "name": "recipient",
+              "value": "={\"id\":{{ $('Edit Fields').item.json.sender }} }"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1808,
+        2944
+      ],
+      "id": "7ed2a0f1-a873-4b37-bfd4-c161337b4ead",
+      "name": "HTTP Request",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fac532ac-dd75-4ba9-8eba-3d4218622618",
+              "name": "sender",
+              "value": "={{ $json.body.entry[0].messaging[0].sender.id }}",
+              "type": "number"
+            },
+            {
+              "id": "1f3603b8-fd4d-4a98-9464-907c6cf18bc7",
+              "name": "chat",
+              "value": "={{ $json.body.entry[0].messaging[0].message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        2944
+      ],
+      "id": "2aff54b6-af7e-45d7-ba8e-3c67972bc1f0",
+      "name": "Edit Fields",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "edd1a761-fbaa-4ffe-a87c-29b8e377f2bb",
+              "leftValue": "={{ $json.output[0].category }}",
+              "rightValue": "Basic",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        256
+      ],
+      "id": "21c7304f-5ecc-4b56-aca4-d97b301ccc1b",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('If2').item.json.output[0].client_email }}",
+        "subject": "={{ $json.output.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.content.replace(/\\\\n/g, '\\n') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1872,
+        -48
+      ],
+      "id": "7dfaae82-ee7f-415c-8eec-24253aaec712",
+      "name": "Send a message1",
+      "webhookId": "9528e1e3-9f7e-42e3-9b44-95c5fa506f00",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MerkDpTZOvFn93wE",
+          "name": "augusten gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=you are an helpfull assistent to write emails form ai response to perfectly formated email from advantix agi the ai responce is \"{{ $json.output[0].response }}\" your job is to write a suitable subject for the email and add the body of the email from the ai response above and output it in a json format\n\nexpected output:\n  subject: \"the subject made by you\"\n  content: \"the body content you have formated by the ai  response\"",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        -256
+      ],
+      "id": "e32741ed-0077-4bd3-8025-7e87a7e07e48",
+      "name": "AI Agent3"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash-001",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        -32
+      ],
+      "id": "a16f420c-d9c4-4591-88b9-725acd6b9e40",
+      "name": "Google Gemini Chat Model6",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RbSzz4BwQmhmi2VL",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\":\"<Usubject>\",\n  \"content\":\"<content>\"\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1504,
+        -32
+      ],
+      "id": "a50c8cf7-2aa8-4e59-bc81-8cabd6650c38",
+      "name": "Structured Output Parser3"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        176
+      ],
+      "id": "50c5965d-26c5-43bb-b596-3e9a8b25a0a7",
+      "name": "Google Gemini Chat Model7",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RbSzz4BwQmhmi2VL",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# instagram ai cunsultent\n\ncan update chat memory by using postgres database and optionally search for data in google **always replay with advantix agi**",
+        "height": 384,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1024,
+        2720
+      ],
+      "typeVersion": 1,
+      "id": "70367ab0-c1c1-4e6c-8c4b-bafb37e4a404",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "### ai agent process the client query from *google forms* and prepare a response as a advantix consultent using postgres memory to maintain conversation history using email as a key, output parser for structured json format. Classify the client query in category \n- basic\n- detailed\n- in-depth\n",
+        "height": 576,
+        "width": 640,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        304,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "994e23f6-4cc9-44e0-8bb7-5e13aa2f30e6",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "crm.lead",
+        "fieldsToCreateOrUpdate": {
+          "fields": [
+            {
+              "fieldName": "email_from",
+              "fieldValue": "={{ $json.client_email }}"
+            },
+            {
+              "fieldName": "name",
+              "fieldValue": "={{ $json.name }}"
+            },
+            {
+              "fieldName": "description",
+              "fieldValue": "={{ $json.query }}"
+            },
+            {
+              "fieldName": "referred",
+              "fieldValue": "ai assistent"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        -192
+      ],
+      "id": "238e99db-5659-42fa-ae8a-6e17f59c7628",
+      "name": "update lead for marketing team",
+      "credentials": {
+        "odooApi": {
+          "id": "s6o3UaSO7G00rvin",
+          "name": "augusten odoo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### AI agent to format the indepth query as HTML to convert it as a pdf to send formatted response and converting the html file to pdf file using *Gotenberg* and send the E-mail using the Gmail node",
+        "height": 256,
+        "width": 1152,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1344,
+        464
+      ],
+      "typeVersion": 1,
+      "id": "85c54508-526e-4be0-8af9-ae1de55a7d6f",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "crm.lead",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "fieldsList": [
+            "email_from"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        -448
+      ],
+      "id": "f8d7ef0b-3bf2-49ff-a36e-73709ce0cdb4",
+      "name": "Get many items",
+      "credentials": {
+        "odooApi": {
+          "id": "s6o3UaSO7G00rvin",
+          "name": "augusten odoo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all Odoo emails with their IDs\nconst odoo_items = $input.all().map(item => ({\n  id: item.json.id,\n  email: item.json.email_from\n}));\n\n// Get query from previous node \"If1\"\nconst query = $('If1').first().json.body[\"Ask your doubts here, our consultent will contact you soon.\"];\n\nconst name = $('AI Agent').first().json.output[0].client_name\n\n// Get client email from AI Agent node\nconst client = $('AI Agent').first().json.output[0].client_email;\n\n// Initialize flag and array for matching IDs\nlet flag = 0;\nlet matched_ids = [];\n\n// Loop through all Odoo emails\nfor (const item of odoo_items) {\n  if (item.email === client) {\n    flag = 1; // at least one match\n    matched_ids.push(item.id); // store matched id\n  }\n}\n\n// Return object with client email, flag, matched IDs, and query\nreturn { \n  client_email: client, \n  flag: flag, \n  matched_ids: matched_ids, \n  query: query,\n  name: name\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        -448
+      ],
+      "id": "377de12f-1b14-435d-8e5b-4fd35b6ede77",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d999a02d-0ca8-42a7-8791-7379a13250ee",
+              "leftValue": "={{ $json.flag }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1872,
+        -448
+      ],
+      "id": "54f057ea-8cde-455b-8c8a-7e52ce9d968b",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "crm.lead",
+        "operation": "update",
+        "customResourceId": "={{ $json.matched_ids[0] }}",
+        "fieldsToCreateOrUpdate": {
+          "fields": [
+            {
+              "fieldName": "description",
+              "fieldValue": "={{ $json.query }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        2096,
+        -544
+      ],
+      "id": "0848af2a-0928-4657-a07c-8ec804a7ffd3",
+      "name": "Update an item",
+      "credentials": {
+        "odooApi": {
+          "id": "s6o3UaSO7G00rvin",
+          "name": "augusten odoo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        64
+      ],
+      "id": "3dd77e4c-bd66-4617-9191-e7714b085932",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MerkDpTZOvFn93wE",
+          "name": "augusten gmail"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get many items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "google search": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "google search1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model6": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser3": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model7": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update lead for marketing team": {
+      "main": [
+        []
+      ]
+    },
+    "Get many items": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Update an item",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update lead for marketing team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "ETAjm9ofuF41xs5F"
+  },
+  "versionId": "6226673d-b153-4706-8ef7-48a5905354d2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5229ad676c3a8d293c6db345f673ae85f2faeec97332d940e6b8ecea4c050d50"
+  },
+  "id": "ETAjm9ofuF41xs5F",
+  "tags": [
+    {
+      "createdAt": "2025-10-01T10:48:43.398Z",
+      "updatedAt": "2025-10-01T10:48:43.398Z",
+      "id": "Ly0IkaChEDJ78wS4",
+      "name": "augusten"
+    }
+  ]
+}
